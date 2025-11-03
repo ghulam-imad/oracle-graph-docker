@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  oracle-db:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oracle-graph-db
+    hostname: oracle-graph-db
+    ports:
+      - "0.0.0.0:1521:1521"   # Database port
+      - "0.0.0.0:5500:5500"   # Enterprise Manager
+      - "0.0.0.0:7007:7007"   # Graph Server REST endpoint
+    environment:
+      # Oracle Database Configuration
+      ORACLE_SID: ORCL
+      ORACLE_PDB: ORCLPDB1
+      ORACLE_PWD: Oracle123!
+      ORACLE_EDITION: enterprise
+      ORACLE_CHARACTERSET: AL32UTF8
+      
+      # Graph Server Configuration
+      ENABLE_ARCHIVELOG: true
+      ENABLE_GRAPH_SERVER: true
+      
+    volumes:
+      # Database files persistence
+      - oracle-data:/opt/oracle/oradata
+      - oracle-backup:/opt/oracle/backup
+      
+      # Initialization scripts
+      - ./scripts/setup:/opt/oracle/scripts/setup
+      - ./scripts/startup:/opt/oracle/scripts/startup
+      
+      # Graph configuration
+      - ./config/graph:/opt/oracle/graph/config
+      
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    shm_size: 2g
+    restart: unless-stopped
+    
+  # Optional: Graph Studio (Web interface for Graph development)
+  graph-studio:
+    image: oraclelinux:8
+    container_name: oracle-graph-studio
+    depends_on:
+      - oracle-db
+    ports:
+      - "4200:4200"
+    environment:
+      GRAPH_SERVER_URL: http://oracle-db:7007
+      DATABASE_URL: oracle-db:1521/ORCLPDB1
+    volumes:
+      - ./scripts/graph-studio:/scripts
+    command: >
+      bash -c "
+        yum update -y &&
+        yum install -y python3 python3-pip curl &&
+        echo 'Graph Studio will be configured here' &&
+        tail -f /dev/null
+      "
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
+    driver: local
+  oracle-backup:
+    driver: local
+
+networks:
+  default:
+    name: oracle-graph-network

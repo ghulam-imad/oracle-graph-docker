@@ -1,0 +1,31 @@
+# Docker ignore patterns for Oracle Graph setup
+
+# Oracle Database files
+*.log
+*.trc
+*.aud
+*.dmp
+*.exp
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.backup
+
+# Container runtime files
+.dockerignore
+*.pid
